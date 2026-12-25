@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "artefact": "order",
+  "requirements": [
+    {
+      "id": "order-database",
+      "kind": "database",
+      "port": "database",
+      "contract": "CONTRACT.md",
+      "compatibility": "PostgreSQL 18 with transactions, constraints, row isolation, a private order schema, distinct migration and runtime roles, encrypted point-in-time backup and tested restore meeting the contract recovery objectives",
+      "optional": false,
+      "failureBehavior": "Affected operations refuse order.storage-unavailable; an unconfirmed commit is unknown and read back by its original identity; no other store is used"
+    },
+    {
+      "id": "order-time-assurance",
+      "kind": "time",
+      "port": "clock",
+      "contract": "CONTRACT.md",
+      "compatibility": "Synchronised host UTC with trusted-time evidence supplied through the Clock contract",
+      "optional": false,
+      "failureBehavior": "Time-dependent commands refuse order.clock-unavailable and reads are labelled stale"
+    }
+  ]
+}
