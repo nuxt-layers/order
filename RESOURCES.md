@@ -34,7 +34,7 @@ Normative for the operations they publish. A link is not evidence that an operat
 
 | Entry | Relationship | Verified reference |
 |---|---|---|
-| Providers | Operations Order calls | [Party](https://github.com/nuxt-layers/party/blob/master/CONTRACT.md), [Pricing](https://github.com/nuxt-layers/pricing/blob/master/CONTRACT.md), [Product](https://github.com/nuxt-layers/product/blob/master/CONTRACT.md), [UUID Generator](https://github.com/nuxt-layers/uuid-generator/blob/master/CONTRACT.md) |
+| Providers | Operations Order calls | [Configuration](https://github.com/nuxt-layers/configuration/blob/master/CONTRACT.md), [Authorisation](https://github.com/nuxt-layers/authorisation/blob/master/CONTRACT.md), [Policy](https://github.com/nuxt-layers/policy/blob/master/CONTRACT.md), [Party](https://github.com/nuxt-layers/party/blob/master/CONTRACT.md), [Pricing](https://github.com/nuxt-layers/pricing/blob/master/CONTRACT.md), [Product](https://github.com/nuxt-layers/product/blob/master/CONTRACT.md), [UUID Generator](https://github.com/nuxt-layers/uuid-generator/blob/master/CONTRACT.md) |
 | Consumers | Owners served by a consumer adapter or facet | [Checkout](https://github.com/nuxt-layers/checkout/blob/master/CONTRACT.md), [Payment Gateway](https://github.com/nuxt-layers/payment-gateway/blob/master/CONTRACT.md), [Reviews](https://github.com/nuxt-layers/reviews/blob/master/CONTRACT.md), [Logistics](https://github.com/nuxt-layers/logistics/blob/master/CONTRACT.md), [Booking](https://github.com/nuxt-layers/booking/blob/master/CONTRACT.md), [Subscription](https://github.com/nuxt-layers/subscription/blob/master/CONTRACT.md) |
 
 ## Standards, law and framework references

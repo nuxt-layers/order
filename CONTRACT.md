@@ -60,7 +60,7 @@ interface OrderRuntime {
   dispatchDueWork(c: OrderContext, input: { dueBefore?: Instant; limit?: number }): Promise<CommandResult<readonly WorkSummary[]>> // order.service-work; claims persisted due work once
   handleSourceEvent(c: OrderContext, event: SourceEvent): Promise<CommandResult<SourceEventReceipt>>
   replayEvents(c: OrderContext, input: { after?: string; aggregate?: Ref; limit?: number }): Promise<QueryResult<Page<OrderEvent>>>
-  contributions: OrderContributions // permissions, settings, events, report and search sources, help, messages, error catalogue
+  contributions: OrderContributions // the same value as the static orderContributions export
   shutdown(deadlineMs?: number): Promise<void> // default 30000; stops intake, checkpoints and releases leases
 }
 interface ContextInput { actingGroupId?: string; purpose?: string; correlationId?: string; deadline?: Instant }
@@ -77,33 +77,36 @@ Before start-up an operator runs `migrateOrder({ pool: migrationPool, schema: 'o
 
 Order declares these to Configuration with owner `order`; Configuration stores, resolves and records changes. Order validates and enforces. Precedence, strongest first: mandatory legal and security constraints, installation limits, tenant policy, organisation or seller narrowing, order type or channel selection. A narrower scope never relaxes a floor. Settings hold no secrets.
 
-| Key (`order.*`) | Type and default | Bounds and effect |
+Keys follow Configuration's key grammar. Order declares them through `orderContributions.settings`, which the host passes to Configuration's catalogue at composition, at platform, tenant and group scope, server-visible.
+
+| Key | Type and default | Bounds and effect |
 |---|---|---|
-| `enabledTypes` | `('sale'\|'purchase')[]`, both | Types that may be created |
-| `channels` | `Channel[]`, `['direct']` | Each needs a compatible source |
-| `numberPrefix` | string, `ORD` | 1–16 of `A–Z 0–9 -`; new numbers only; numbers are never reused |
-| `acceptanceMode` | `'manual-seller'\|'policy-qualified'`, `manual-seller` | Automatic acceptance only through a delegated seller service, with identical checks |
-| `approvalRules` | `ApprovalRule[]`, `[]` | `{ role: 'buyer'\|'seller'; currency: string; atOrAbove: Decimal; distinctFromProposer: boolean }` |
-| `paymentProfiles` | `('free'\|'credit'\|'authorise-capture'\|'dispatch-capture'\|'immediate-capture')[]`, `[]` | Online profiles need payer, merchant and policy evidence; an accepted order keeps its profile |
-| `requireReservation` | `('goods'\|'service')[]`, `[]` | Line kinds needing qualified reservation evidence before acceptance |
-| `proposalTTL` | minutes, 30 | 1–10080; the earliest source expiry wins |
-| `draftTTL` | days, 30 | 1–90; inactive drafts expire |
-| `pendingTTL` | minutes, 1440 | 1–43200; unaccepted orders and approvals expire |
-| `cancelRule`, `returnRule`, `closureRule` | qualified rule `Ref`, none; **required** | No blanket windows; statutory rights always prevail |
-| `frameworkEnabled` | boolean, `false` | Enables frameworks |
-| `holdTTL` | minutes, 30 | 1–1440, never beyond term or quote validity |
-| `guestEnabled` | boolean, `false` | Accountless buyers |
-| `guestLinkTTL` | minutes, 1440 | 5–1440 |
-| `reviewEnabled` | boolean, `false` | Review invitations |
-| `reviewInvitationTTL` | days, 7 | 1–30 |
-| `retentionProfile`, `archiveProfile` | qualified `Ref`, none; **required** | No assumed period. Creation refuses when absent |
-| `providerMode` | `'native'\|'external-primary'`, `native` | Changes only through `transferAuthority` |
-| `reconciliationAttempts` | integer, 10 | 1–20 within 24 hours; backoff 5 s–15 min with jitter. Unknown outcomes are never abandoned |
-| `maxPendingOutbox` | integer, 100000 | 1000–100000 per scope; new mutations refuse when full |
-| `locale`, `timeZone` | BCP 47 `en-GB`; IANA `UTC` | Display only; no retroactive conversion |
-| `performanceProof` | `('goods'\|'service')[]`, `[]` | Line kinds needing qualified source evidence, not manual evidence, to record performance |
-| `workloadLimits`, `exportLimits` | limit name to integer, the values under *Limits and service levels* | Installation upper bounds; a tenant may only lower them. Never truncates a committed record |
-| `notificationsEnabled` | boolean, `true` | Order notice intents. Does not remove a legally required confirmation |
+| `order.enabled-types` | `('sale'\|'purchase')[]`, both | Types that may be created |
+| `order.channels` | `Channel[]`, `['direct']` | Each needs a compatible source |
+| `order.number-prefix` | string, `ORD` | 1–16 of `A–Z 0–9 -`; new numbers only; numbers are never reused |
+| `order.acceptance-mode` | `'manual-seller'\|'policy-qualified'`, `manual-seller` | Automatic acceptance only through a delegated seller service, with identical checks |
+| `order.acceptance-rule` | qualified rule `Ref`, none | Required when the acceptance mode is `policy-qualified`; names the Policy definition evaluated before automatic acceptance |
+| `order.approval-rules` | `ApprovalRule[]`, `[]` | `{ role: 'buyer'\|'seller'; currency: string; atOrAbove: Decimal; distinctFromProposer: boolean }` |
+| `order.payment-profiles` | `('free'\|'credit'\|'authorise-capture'\|'dispatch-capture'\|'immediate-capture')[]`, `[]` | Online profiles need payer, merchant and policy evidence; an accepted order keeps its profile |
+| `order.require-reservation` | `('goods'\|'service')[]`, `[]` | Line kinds needing qualified reservation evidence before acceptance |
+| `order.proposal-ttl` | minutes, 30 | 1–10080; the earliest source expiry wins |
+| `order.draft-ttl` | days, 30 | 1–90; inactive drafts expire |
+| `order.pending-ttl` | minutes, 1440 | 1–43200; unaccepted orders and approvals expire |
+| `order.cancel-rule`, `order.return-rule`, `order.closure-rule` | qualified rule `Ref`, none; **required** | No blanket windows; statutory rights always prevail |
+| `order.framework-enabled` | boolean, `false` | Enables frameworks |
+| `order.hold-ttl` | minutes, 30 | 1–1440, never beyond term or quote validity |
+| `order.guest-enabled` | boolean, `false` | Accountless buyers |
+| `order.guest-link-ttl` | minutes, 1440 | 5–1440 |
+| `order.review-enabled` | boolean, `false` | Review invitations |
+| `order.review-invitation-ttl` | days, 7 | 1–30 |
+| `order.retention-profile`, `order.archive-profile` | qualified `Ref`, none; **required** | No assumed period. Creation refuses when absent |
+| `order.provider-mode` | `'native'\|'external-primary'`, `native` | Changes only through `transferAuthority` |
+| `order.reconciliation-attempts` | integer, 10 | 1–20 within 24 hours; backoff 5 s–15 min with jitter. Unknown outcomes are never abandoned |
+| `order.max-pending-outbox` | integer, 100000 | 1000–100000 per scope; new mutations refuse when full |
+| `order.locale`, `order.time-zone` | BCP 47 `en-GB`; IANA `UTC` | Display only; no retroactive conversion |
+| `order.performance-proof` | `('goods'\|'service')[]`, `[]` | Line kinds needing qualified source evidence, not manual evidence, to record performance |
+| `order.workload-limits`, `order.export-limits` | limit name to integer, the values under *Limits and service levels* | Installation upper bounds; a tenant may only lower them. Never truncates a committed record |
+| `order.notifications-enabled` | boolean, `true` | Order notice intents. Does not remove a legally required confirmation |
 
 A missing required value, an invalid value or an unreadable revision disables the affected feature. Changes apply to new proposals; pending work is revalidated; accepted terms stay pinned.
 
@@ -127,7 +130,7 @@ A missing required value, an invalid value or an unreadable revision disables th
 | `policy` | Where governed policy applies | Policy | Affected acts refuse `order.policy-unavailable` |
 | `procedures` | Where policy requires a procedure | Workflow | Those acts refuse `order.approval-required` |
 | `documents` | Where terms are published documents | Publisher | Affected proposals refuse |
-| `reservations` | Where `requireReservation` applies | Inventory, Booking or other capacity owner | Affected acceptance refuses |
+| `reservations` | Where `order.require-reservation` applies | Inventory, Booking or other capacity owner | Affected acceptance refuses |
 | `externalPrimary` | External-primary mode | Integrations | Mode unavailable; native unaffected |
 | `scheduler` | No | Scheduler | The host runs `tasks`; with neither, no unattended processing is promised |
 | `diagnostics` | No | Logging | Bounded local buffer; readiness degraded |
@@ -136,7 +139,7 @@ A missing required value, an invalid value or an unreadable revision disables th
 | `exports` | Export mode | Export | Export unavailable |
 | `cache` | No | Caching | Read source directly |
 
-Search, Reporting, Help, Localisation and Message Queue take contributions or the outbox from `contributions` and `relay`; none is a startup dependency. Never enable both `scheduler` dispatch and a host timer for one installation.
+Help, Localisation and Error Normalisation take `orderContributions`; Search and Reporting are bound to the source reads; Message Queue takes the outbox through `relay`. None of Search, Reporting, Help, Localisation or Message Queue is a startup dependency. Never enable both `scheduler` dispatch and a host timer for one installation.
 
 ```ts
 interface OrderBindings {
@@ -169,6 +172,38 @@ interface OrderBindings {
   cache?: CachePort
 }
 ```
+
+```ts
+type PermissionName =
+  | `order.${'create'|'edit'|'confirm'|'submit'|'approve'|'accept'|'collection'|'collection-use'|'change'|'change-decide'}`
+  | `order.${'cancel'|'cancel-decide'|'return'|'return-decide'|'dispute'|'performance'|'correct'|'resolve'|'close'}`
+  | `order.${'read'|'history'|'operation-read'|'evidence-read'|'reconcile'|'operate'}`
+  | `order.framework-${'create'|'edit'|'approve'|'use'|'read'}`
+  | `order.${'review'|'review-verify'|'settings-read'|'settings-manage'|'authority'|'export'|'import'|'rights'|'source-read'|'service-event'|'service-work'}`
+interface PgPool {
+  connect(): Promise<{ query(text: string, values?: readonly unknown[]): Promise<{ rows: Record<string, unknown>[]; rowCount?: number | null }>; release(): void }>
+}
+interface ApprovalRule { role: 'buyer'|'seller'; currency: string; atOrAbove: Decimal; distinctFromProposer: boolean }
+interface DiagnosticRecord { event: `order.${string}`; level: 'info'|'warning'|'error'|'critical'; correlationId: string; attributes: Readonly<Record<string, string|number|boolean>> }
+interface AuditAssertion {
+  eventId: Id; action: `order.${string}`; actor: Ref; assurance?: Assurance; target: Ref; targetRevision: number
+  before?: Readonly<Record<string, string|number|boolean>>; after?: Readonly<Record<string, string|number|boolean>>
+  refs: readonly Ref[]; reasonCode?: string; outcome: 'committed'|'refused'|'unknown'; certainty: Certainty
+  at: Instant; correlationId: string; retention: Ref
+}
+declare class OrderCompositionError extends Error { port: string; reason: 'missing'|'invalid-shape'|'incompatible' }
+interface OrderContributions {
+  permissions: readonly { id: PermissionName; name: string; resourceType: OrderResource['type']; effect: 'view'|'change'; risk: 'low'|'medium'|'high'|'critical'; description: string; guest: boolean }[]
+  settings: readonly import('@nuxt-layers/configuration').ConfigurationSettingDeclaration[]
+  events: readonly `order.${string}`[]
+  auditActions: readonly `order.${string}`[]
+  errors: readonly { code: OrderErrorCode; category: OrderError['category']; messageKey: string; retry: OrderError['retry'] }[]
+  messages: Readonly<Record<string, string>>                        // en-GB
+  help: readonly { id: `order.${string}`; topic: string; contexts: readonly string[] }[]
+}
+```
+
+`contracts` exports `orderContributions: OrderContributions` as static data, so a host registers settings and permissions before composing Order. `runtime.contributions` is the same value. Reporting and Search are bound by the host to `readReportFacts` and `readDiscovery`.
 
 `resolveCaller` and `decide` follow the platform shapes `{ tenantId, subjectId | null, assurance }` and `{ allowed, reason }`. Order adds only the members below. A missing, failed or ambiguous decision is a denial.
 
@@ -215,7 +250,7 @@ interface ConstraintPort {
     Port<{ result: 'permitted'|'restricted'|'not-applicable'|'unknown'; notices: readonly Ref[]; acknowledgements: readonly string[]; holds: readonly Ref[]; retention: readonly Ref[] }>
 }
 interface PolicyPort {
-  evaluate(c: PortCall, i: { definition: Ref; facts: Readonly<Record<string, string>>; operation: Ref }):
+  evaluate(c: PortCall, i: { definition: Ref; facts: Readonly<Record<string, string|boolean|readonly string[]>>; operation: Ref }):
     Port<{ outcome: 'permitted'|'denied'|'conditional'|'not-applicable'|'unknown'; requiredProcedures: readonly Ref[]; revisions: readonly Ref[] }>
 }
 interface ProcedurePort { outcome(c: PortCall, i: { procedure: Ref; subject: Ref; digest: string }): Port<{ disposition: 'approved'|'rejected'|'pending'|'not-required'; evidence?: Ref }> }
@@ -231,7 +266,6 @@ interface CryptographyPort {
   digest(c: PortCall, i: { canonical: Uint8Array; purpose: string }): Port<string>
 }
 interface ConfigurationPort {
-  declare(declarations: readonly SettingDeclaration[]): Promise<void>
   resolve(c: PortCall, i: { keys: readonly string[] }): Port<{ values: Readonly<Record<string, unknown>> }>
   change(c: PortCall, i: { key: string; value: unknown; expectedRevision: string; idempotencyKey: string }): Port<{ receipt: Ref }>
 }
@@ -241,6 +275,8 @@ interface NoticePort { submit(c: PortCall, i: { purpose: string; recipient: Ref;
 interface ExportPort { generate(c: PortCall, i: { format: 'json'|'csv'; records: AsyncIterable<unknown>; purpose: string }): Port<{ file: Ref; expiresAt: Instant }> }
 interface CachePort { get(key: string): Promise<unknown>; set(key: string, value: unknown, ttlSeconds: number): Promise<void>; invalidate(prefix: string): Promise<void> }
 ```
+
+The `policy` port binds to Policy's `evaluatePolicy`. Order registers no policy definition of its own: the definition is the one named by the applicable `order.*-rule` setting and owned by whoever registered it. The adapter passes the exact scope, typed facts and operation reference, and maps the definition's declared outcomes onto `outcome`; an unmapped, stale or indeterminate result is `unknown` and refuses the act. The calling workload needs Policy's evaluation permission and authority to disclose each fact.
 
 ## Client and server functions
 
@@ -386,88 +422,91 @@ Orders hold 1–500 lines at submission, at most 100 instalments per line, insta
 
 ### `OrderService`
 
-Every method is `(c: OrderContext, input) => Promise<…>`. `C<T>` means `Promise<CommandResult<T>>`; `Q<T>` means `Promise<QueryResult<T>>`. `orderId` is a member of every `/orders/:id` input. HTTP paths are under `/api/order/v1`.
+Every method takes the trusted context and one input. `orderId` is a member of every `/orders/:id` input. HTTP paths are under `/api/order/v1`.
 
 ```ts
+type C<T> = Promise<CommandResult<T>>
+type Q<T> = Promise<QueryResult<T>>
+
 interface OrderService {
   // Proposal and acceptance
-  createOrder(c, i: Command & { type: OrderType; channel: Channel; buyer?: Ref; seller?: Ref; currency?: string; lines?: readonly LineInput[]; buyerReference?: string; division?: Ref; correlation?: Correlation }): C<OrderView>
-  updateDraft(c, i: Versioned & { orderId: Id; buyer?: Ref; seller?: Ref; payer?: Ref; recipients?: readonly Ref[]; currency?: string; lines?: readonly LineInput[]; buyerReference?: string; division?: Ref }): C<OrderView>
-  discardDraft(c, i: Versioned & { orderId: Id }): C<null>
-  prepareProposal(c, i: Versioned & { orderId: Id; quote: Ref; quoteDigest: string; terms: readonly Ref[]; paymentProfile: string; delivery?: DeliveryTerms; frameworkHold?: Id }): C<Proposal>
-  confirmProposal(c, i: Versioned & { orderId: Id; digest: string; acknowledgements: readonly string[]; locale: string; evidence: readonly Ref[] }): C<Assent>
-  submitOrder(c, i: Versioned & { orderId: Id; assentId: Id; approvals?: readonly Ref[]; reservations?: readonly Ref[] }): C<OrderView>
-  submitConfirmedOrder(c, i: Command & { proposal: ConfirmedProposal }): C<OrderView>
-  approveOrder(c, i: Versioned & { orderId: Id; role: 'buyer'|'seller'; digest: string; evidence: readonly Ref[] }): C<Approval>
-  returnOrder(c, i: Versioned & { orderId: Id; reason: string }): C<OrderView>
-  acceptOrder(c, i: Versioned & { orderId: Id; digest: string; reservations?: readonly Ref[]; evidence: readonly Ref[] }): C<OrderView>
-  rejectOrder(c, i: Versioned & { orderId: Id; reasonCode: string; reason?: string }): C<OrderView>
+  createOrder(c: OrderContext, i: Command & { type: OrderType; channel: Channel; buyer?: Ref; seller?: Ref; currency?: string; lines?: readonly LineInput[]; buyerReference?: string; division?: Ref; correlation?: Correlation }): C<OrderView>
+  updateDraft(c: OrderContext, i: Versioned & { orderId: Id; buyer?: Ref; seller?: Ref; payer?: Ref; recipients?: readonly Ref[]; currency?: string; lines?: readonly LineInput[]; buyerReference?: string; division?: Ref }): C<OrderView>
+  discardDraft(c: OrderContext, i: Versioned & { orderId: Id }): C<null>
+  prepareProposal(c: OrderContext, i: Versioned & { orderId: Id; quote: Ref; quoteDigest: string; terms: readonly Ref[]; paymentProfile: string; delivery?: DeliveryTerms; frameworkHold?: Id }): C<Proposal>
+  confirmProposal(c: OrderContext, i: Versioned & { orderId: Id; digest: string; acknowledgements: readonly string[]; locale: string; evidence: readonly Ref[] }): C<Assent>
+  submitOrder(c: OrderContext, i: Versioned & { orderId: Id; assentId: Id; approvals?: readonly Ref[]; reservations?: readonly Ref[] }): C<OrderView>
+  submitConfirmedOrder(c: OrderContext, i: Command & { proposal: ConfirmedProposal }): C<OrderView>
+  approveOrder(c: OrderContext, i: Versioned & { orderId: Id; role: 'buyer'|'seller'; digest: string; evidence: readonly Ref[] }): C<Approval>
+  returnOrder(c: OrderContext, i: Versioned & { orderId: Id; reason: string }): C<OrderView>
+  acceptOrder(c: OrderContext, i: Versioned & { orderId: Id; digest: string; reservations?: readonly Ref[]; evidence: readonly Ref[] }): C<OrderView>
+  rejectOrder(c: OrderContext, i: Versioned & { orderId: Id; reasonCode: string; reason?: string }): C<OrderView>
 
   // Collection authority
-  issueCollectionGrant(c, i: Versioned & { orderId: Id; action: CollectionGrantView['action']; amount: Money; payer: Ref; merchant: Ref; operation: string; immediate?: true; evidence: readonly Ref[] }): C<CollectionGrantView>
-  qualifyCollectionGrant(c, i: Command & { grantId: Id; operation: string; action: CollectionGrantView['action']; amount: Money; payer: Ref; merchant: Ref; sourceRevision: number }): C<CollectionGrantView>
-  reconcileCollectionGrant(c, i: Command & { grantId: Id; receipt: Ref }): C<CollectionGrantView>
-  revokeCollectionGrant(c, i: Command & { grantId: Id; reason: string }): C<CollectionGrantView>
-  getCollectionGrant(c, i: { grantId: Id }): Q<CollectionGrantView>
+  issueCollectionGrant(c: OrderContext, i: Versioned & { orderId: Id; action: CollectionGrantView['action']; amount: Money; payer: Ref; merchant: Ref; operation: string; immediate?: true; evidence: readonly Ref[] }): C<CollectionGrantView>
+  qualifyCollectionGrant(c: OrderContext, i: Command & { grantId: Id; operation: string; action: CollectionGrantView['action']; amount: Money; payer: Ref; merchant: Ref; sourceRevision: number }): C<CollectionGrantView>
+  reconcileCollectionGrant(c: OrderContext, i: Command & { grantId: Id; receipt: Ref }): C<CollectionGrantView>
+  revokeCollectionGrant(c: OrderContext, i: Command & { grantId: Id; reason: string }): C<CollectionGrantView>
+  getCollectionGrant(c: OrderContext, i: { grantId: Id }): Q<CollectionGrantView>
 
   // Change, cancellation, performance and cases
-  proposeAmendment(c, i: Versioned & { orderId: Id; lines: readonly LineInput[]; removed?: readonly Id[]; quote: Ref; quoteDigest: string; terms: readonly Ref[]; delivery?: DeliveryTerms; reason: string }): C<CaseView>
-  decideAmendment(c, i: Versioned & { orderId: Id; caseId: Id; decision: 'accept'|'reject'|'withdraw'; digest: string; evidence: readonly Ref[] }): C<OrderView>
-  requestCancellation(c, i: Versioned & { orderId: Id; lines?: readonly { lineId: Id; quantity: Decimal }[]; basis: 'withdrawal'|'terms'|'statutory'|'agreement'|'breach'; reason: string; evidence: readonly Ref[] }): C<CaseView>
-  decideCancellation(c, i: Versioned & { orderId: Id; caseId: Id; decision: 'approve'|'deny'|'withdraw'; evidence: readonly Ref[] }): C<CaseView>
-  recordPerformance(c, i: Versioned & { orderId: Id; evidence: Omit<EvidenceRecord, 'evidenceId'|'recordedAt'> & { lineId: Id; quantity: Quantity } }): C<OrderView>
-  requestReturn(c, i: Versioned & { orderId: Id; lines: readonly { lineId: Id; quantity: Decimal }[]; remedy: Remedy; reasonCode: string; reason?: string; evidence: readonly Ref[] }): C<CaseView>
-  decideReturn(c, i: Versioned & { orderId: Id; caseId: Id; decision: 'approve'|'decline'|'withdraw'; remedy?: Remedy; basis: string; evidence: readonly Ref[] }): C<CaseView>
-  recordRemedy(c, i: Versioned & { orderId: Id; caseId: Id; receipt: Ref; kind: 'receipt'|'repair'|'replacement'|'refund'|'credit'|'dispute'; quantity?: Quantity; amount?: Money }): C<CaseView>
-  openDispute(c, i: Versioned & { orderId: Id; lines?: readonly Id[]; reasonCode: string; reason?: string; evidence: readonly Ref[] }): C<CaseView>
-  resolveCase(c, i: Versioned & { orderId: Id; caseId: Id; decision: string; evidence: readonly Ref[]; corrections?: readonly Ref[]; residual?: { owner: Ref; followUp: string }; escalateTo?: Ref }): C<CaseView>
-  correctEvidence(c, i: Versioned & { orderId: Id; supersedes: Id; replacement?: Omit<EvidenceRecord, 'evidenceId'|'recordedAt'>; reason: string }): C<OrderView>
-  closeOrder(c, i: Versioned & { orderId: Id; reason: string; acknowledgement?: Ref; residuals?: readonly { caseId: Id; owner: Ref; followUp: string }[] }): C<OrderView>
+  proposeAmendment(c: OrderContext, i: Versioned & { orderId: Id; lines: readonly LineInput[]; removed?: readonly Id[]; quote: Ref; quoteDigest: string; terms: readonly Ref[]; delivery?: DeliveryTerms; reason: string }): C<CaseView>
+  decideAmendment(c: OrderContext, i: Versioned & { orderId: Id; caseId: Id; decision: 'accept'|'reject'|'withdraw'; digest: string; evidence: readonly Ref[] }): C<OrderView>
+  requestCancellation(c: OrderContext, i: Versioned & { orderId: Id; lines?: readonly { lineId: Id; quantity: Decimal }[]; basis: 'withdrawal'|'terms'|'statutory'|'agreement'|'breach'; reason: string; evidence: readonly Ref[] }): C<CaseView>
+  decideCancellation(c: OrderContext, i: Versioned & { orderId: Id; caseId: Id; decision: 'approve'|'deny'|'withdraw'; evidence: readonly Ref[] }): C<CaseView>
+  recordPerformance(c: OrderContext, i: Versioned & { orderId: Id; evidence: Omit<EvidenceRecord, 'evidenceId'|'recordedAt'> & { lineId: Id; quantity: Quantity } }): C<OrderView>
+  requestReturn(c: OrderContext, i: Versioned & { orderId: Id; lines: readonly { lineId: Id; quantity: Decimal }[]; remedy: Remedy; reasonCode: string; reason?: string; evidence: readonly Ref[] }): C<CaseView>
+  decideReturn(c: OrderContext, i: Versioned & { orderId: Id; caseId: Id; decision: 'approve'|'decline'|'withdraw'; remedy?: Remedy; basis: string; evidence: readonly Ref[] }): C<CaseView>
+  recordRemedy(c: OrderContext, i: Versioned & { orderId: Id; caseId: Id; receipt: Ref; kind: 'receipt'|'repair'|'replacement'|'refund'|'credit'|'dispute'; quantity?: Quantity; amount?: Money }): C<CaseView>
+  openDispute(c: OrderContext, i: Versioned & { orderId: Id; lines?: readonly Id[]; reasonCode: string; reason?: string; evidence: readonly Ref[] }): C<CaseView>
+  resolveCase(c: OrderContext, i: Versioned & { orderId: Id; caseId: Id; decision: string; evidence: readonly Ref[]; corrections?: readonly Ref[]; residual?: { owner: Ref; followUp: string }; escalateTo?: Ref }): C<CaseView>
+  correctEvidence(c: OrderContext, i: Versioned & { orderId: Id; supersedes: Id; replacement?: Omit<EvidenceRecord, 'evidenceId'|'recordedAt'>; reason: string }): C<OrderView>
+  closeOrder(c: OrderContext, i: Versioned & { orderId: Id; reason: string; acknowledgement?: Ref; residuals?: readonly { caseId: Id; owner: Ref; followUp: string }[] }): C<OrderView>
 
   // Queries
-  getOrder(c, i: { orderId: Id; asOfRevision?: number }): Q<OrderView>
-  listOrders(c, i: OrderFilter & PageQuery): Q<Page<OrderSummary>>
-  getOrderHistory(c, i: PageQuery & { orderId: Id; from?: Instant; to?: Instant }): Q<Page<HistoryEntry>>
-  listCases(c, i: PageQuery & { orderId: Id; kind?: CaseKind; state?: CaseState }): Q<Page<CaseView>>
-  getCase(c, i: { orderId: Id; caseId: Id }): Q<CaseView>
-  getOperation(c, i: { operationId: Id }): Q<CommandResult<unknown>>
-  getSubmission(c, i: { attemptKey: string }): Q<CommandResult<OrderView>>
-  listExceptions(c, i: PageQuery & { kind?: string; state?: string; olderThan?: Instant }): Q<Page<CaseView | WorkSummary>>
-  reconcileOrder(c, i: Command & { orderId: Id; operationId?: Id; sources?: readonly Ref[] }): C<OrderView>
+  getOrder(c: OrderContext, i: { orderId: Id; asOfRevision?: number }): Q<OrderView>
+  listOrders(c: OrderContext, i: OrderFilter & PageQuery): Q<Page<OrderSummary>>
+  getOrderHistory(c: OrderContext, i: PageQuery & { orderId: Id; from?: Instant; to?: Instant }): Q<Page<HistoryEntry>>
+  listCases(c: OrderContext, i: PageQuery & { orderId: Id; kind?: CaseKind; state?: CaseState }): Q<Page<CaseView>>
+  getCase(c: OrderContext, i: { orderId: Id; caseId: Id }): Q<CaseView>
+  getOperation(c: OrderContext, i: { operationId: Id }): Q<CommandResult<unknown>>
+  getSubmission(c: OrderContext, i: { attemptKey: string }): Q<CommandResult<OrderView>>
+  listExceptions(c: OrderContext, i: PageQuery & { kind?: string; state?: string; olderThan?: Instant }): Q<Page<CaseView | WorkSummary>>
+  reconcileOrder(c: OrderContext, i: Command & { orderId: Id; operationId?: Id; sources?: readonly Ref[] }): C<OrderView>
 
   // Frameworks
-  createFramework(c, i: Command & { terms: FrameworkTerms }): C<FrameworkView>
-  reviseFramework(c, i: Versioned & { frameworkId: Id; terms: FrameworkTerms; submit?: boolean }): C<FrameworkView>
-  activateFrameworkRevision(c, i: Versioned & { frameworkId: Id; termsDigest: string; assent: { role: 'buyer'|'seller'; evidence: readonly Ref[] }; approvals?: readonly Ref[] }): C<FrameworkView>
-  withdrawFramework(c, i: Versioned & { frameworkId: Id; effectiveAt: Instant; reason: string }): C<FrameworkView>
-  reserveCallOff(c, i: Command & { frameworkId: Id; termRevision: number; orderId: Id; proposalRevision: number; amounts: CallOffView['amounts']; expiresAt: Instant }): C<CallOffView>
-  releaseCallOff(c, i: Command & { frameworkId: Id; holdId: Id; reason: string }): C<CallOffView>
-  getFramework(c, i: { frameworkId: Id }): Q<FrameworkView>
-  listFrameworks(c, i: PageQuery & { party?: Ref; state?: FrameworkView['state'] }): Q<Page<FrameworkView>>
+  createFramework(c: OrderContext, i: Command & { terms: FrameworkTerms }): C<FrameworkView>
+  reviseFramework(c: OrderContext, i: Versioned & { frameworkId: Id; terms: FrameworkTerms; submit?: boolean }): C<FrameworkView>
+  activateFrameworkRevision(c: OrderContext, i: Versioned & { frameworkId: Id; termsDigest: string; assent: { role: 'buyer'|'seller'; evidence: readonly Ref[] }; approvals?: readonly Ref[] }): C<FrameworkView>
+  withdrawFramework(c: OrderContext, i: Versioned & { frameworkId: Id; effectiveAt: Instant; reason: string }): C<FrameworkView>
+  reserveCallOff(c: OrderContext, i: Command & { frameworkId: Id; termRevision: number; orderId: Id; proposalRevision: number; amounts: CallOffView['amounts']; expiresAt: Instant }): C<CallOffView>
+  releaseCallOff(c: OrderContext, i: Command & { frameworkId: Id; holdId: Id; reason: string }): C<CallOffView>
+  getFramework(c: OrderContext, i: { frameworkId: Id }): Q<FrameworkView>
+  listFrameworks(c: OrderContext, i: PageQuery & { party?: Ref; state?: FrameworkView['state'] }): Q<Page<FrameworkView>>
 
   // Review eligibility
-  issueReviewInvitation(c, i: Command & { orderId: Id; lineId: Id; recipient: Ref; evidence: readonly Ref[] }): C<ReviewInvitationView>
-  revokeReviewInvitation(c, i: Command & { invitationId: Id; reason: string }): C<ReviewInvitationView>
-  qualifyReviewInvitation(c, i: { token: string; use: 'redeem'|'guest-access' }): Q<QualifiedPurchaseInvitation>  // never consumes
-  getPurchaseExperience(c, i: { orderId: Id; lineId: Id; principalId: string }): Q<PurchaseExperience>
+  issueReviewInvitation(c: OrderContext, i: Command & { orderId: Id; lineId: Id; recipient: Ref; evidence: readonly Ref[] }): C<ReviewInvitationView>
+  revokeReviewInvitation(c: OrderContext, i: Command & { invitationId: Id; reason: string }): C<ReviewInvitationView>
+  qualifyReviewInvitation(c: OrderContext, i: { token: string; use: 'redeem'|'guest-access' }): Q<QualifiedPurchaseInvitation>  // never consumes
+  getPurchaseExperience(c: OrderContext, i: { orderId: Id; lineId: Id; principalId: string }): Q<PurchaseExperience>
 
   // Administration, operations and exchange
-  getSettings(c, i: {}): Q<{ values: Readonly<Record<string, unknown>>; sources: Readonly<Record<string, string>>; revision: string }>
-  changeSettings(c, i: Command & { key: string; value: unknown; configurationRevision: string }): C<{ receipt: Ref }>
-  getHealth(c, i: {}): Q<Health>
-  listWork(c, i: PageQuery & { state?: WorkSummary['state'] }): Q<Page<WorkSummary>>
-  runWork(c, i: Command & { jobId: Id }): C<WorkSummary>
-  resolveWork(c, i: Command & { jobId: Id; resolution: 'retry'|'cancel'|'resolve'; reason: string; operationId?: Id }): C<WorkSummary>
-  applyRightsDisposition(c, i: Command & { instruction: Ref; kind: 'access'|'restrict'|'correct'|'erase'|'release'; subject: Ref }): C<{ records: readonly { record: Ref; outcome: 'completed'|'blocked'|'partial'|'unknown'; basis?: string }[] }>
-  exportOrders(c, i: Command & { filter: OrderFilter; format: 'json'|'csv'; fields?: readonly string[]; purpose: string }): C<Job>
-  getExport(c, i: { jobId: Id }): Q<Job>
-  cancelExport(c, i: Command & { jobId: Id }): C<Job>
-  importOrders(c, i: Command & { mode: 'draft'|'historic-migration'; source: Ref; authority?: Ref; envelope: ImportEnvelope; dryRun: boolean }): C<Job>
-  getImport(c, i: { jobId: Id }): Q<Job>
-  transferAuthority(c, i: Command & { from: 'native'|Ref; to: 'native'|Ref; epoch: number; manifestDigest: string; approval: Ref; evidence: readonly Ref[] }): C<{ epoch: number; state: 'pending'|'fenced'|'activated' }>
-  readReportFacts(c, i: SourceRead): Q<Page<ReportFact>>
-  readDiscovery(c, i: SourceRead): Q<Page<DiscoveryRecord>>
-  executeBatch(c, i: { items: readonly { operation: keyof OrderService; input: Command }[] }): Promise<readonly CommandResult<unknown>[]>
+  getSettings(c: OrderContext, i: {}): Q<{ values: Readonly<Record<string, unknown>>; sources: Readonly<Record<string, string>>; revision: string }>
+  changeSettings(c: OrderContext, i: Command & { key: string; value: unknown; configurationRevision: string }): C<{ receipt: Ref }>
+  getHealth(c: OrderContext, i: {}): Q<Health>
+  listWork(c: OrderContext, i: PageQuery & { state?: WorkSummary['state'] }): Q<Page<WorkSummary>>
+  runWork(c: OrderContext, i: Command & { jobId: Id }): C<WorkSummary>
+  resolveWork(c: OrderContext, i: Command & { jobId: Id; resolution: 'retry'|'cancel'|'resolve'; reason: string; operationId?: Id }): C<WorkSummary>
+  applyRightsDisposition(c: OrderContext, i: Command & { instruction: Ref; kind: 'access'|'restrict'|'correct'|'erase'|'release'; subject: Ref }): C<{ records: readonly { record: Ref; outcome: 'completed'|'blocked'|'partial'|'unknown'; basis?: string }[] }>
+  exportOrders(c: OrderContext, i: Command & { filter: OrderFilter; format: 'json'|'csv'; fields?: readonly string[]; purpose: string }): C<Job>
+  getExport(c: OrderContext, i: { jobId: Id }): Q<Job>
+  cancelExport(c: OrderContext, i: Command & { jobId: Id }): C<Job>
+  importOrders(c: OrderContext, i: Command & { mode: 'draft'|'historic-migration'; source: Ref; authority?: Ref; envelope: ImportEnvelope; dryRun: boolean }): C<Job>
+  getImport(c: OrderContext, i: { jobId: Id }): Q<Job>
+  transferAuthority(c: OrderContext, i: Command & { from: 'native'|Ref; to: 'native'|Ref; epoch: number; manifestDigest: string; approval: Ref; evidence: readonly Ref[] }): C<{ epoch: number; state: 'pending'|'fenced'|'activated' }>
+  readReportFacts(c: OrderContext, i: SourceRead): Q<Page<ReportFact>>
+  readDiscovery(c: OrderContext, i: SourceRead): Q<Page<DiscoveryRecord>>
+  executeBatch(c: OrderContext, i: { items: readonly { operation: keyof OrderService; input: Command }[] }): Promise<readonly CommandResult<unknown>[]>
 }
 
 interface ConfirmedProposal {
@@ -557,7 +596,13 @@ function reviewsExperienceSource(order: OrderRuntime, o: AdapterOptions): import
 function logisticsObligations(order: OrderRuntime, o: AdapterOptions): { read: LogisticsObligationRead }
 function bookingOrderFacet(order: OrderRuntime, o: AdapterOptions): BookingOrderFacet
 function subscriptionOrderFacet(order: OrderRuntime, o: AdapterOptions): SubscriptionOrderFacetV1.Service
-interface AdapterOptions { caller: () => Promise<OrderCaller>; resolveProposal?: (input: unknown) => Promise<ConfirmedProposal> }
+interface AdapterOptions {
+  caller: () => Promise<OrderCaller>
+  resolveProposal?: (input: unknown) => Promise<ConfirmedProposal>          // required by checkoutCommitmentPort
+  collectionRoutes?: (i: { paymentProfile: string; merchant: Ref; amount: Money }) => Promise<readonly string[]> // required by checkoutCollectionPort
+  subjectFor?: (item: Ref) => Promise<import('@nuxt-layers/reviews').SubjectRef | null>  // required by reviewsExperienceSource
+  guestDeliveryTarget?: (party: Ref) => Promise<string | null>              // without it guest review invitations are refused
+}
 type LogisticsObligationRead = NonNullable<import('@nuxt-layers/logistics').LogisticsBindings['obligations']>['read']
 ```
 
@@ -566,10 +611,12 @@ type LogisticsObligationRead = NonNullable<import('@nuxt-layers/logistics').Logi
 | `CommitmentPort.submit` | `submitConfirmedOrder`, one seller per call, `operationKey` as attempt and idempotency key. `resolveProposal` (required) builds `ConfirmedProposal` from the consumer's confirmation and quote; Order re-verifies every fact. `succeeded` only when the order is `accepted`; submitted or awaiting approval is `pending`; refusal is `rejected`; uncertainty is `unknown`. `reference` is the order |
 | `CommitmentPort.requestCancel` | `requestCancellation`; `pending` until decided |
 | `CommitmentPort.read` | `getSubmission` by `operationKey`, or `getOrder` |
-| `CollectionPort.grant` and `read` | `issueCollectionGrant` for the route's action and amount; `getCollectionGrant`. `routes` and `restrictions` come from the grant |
-| `SourceAuthorityPort.verify` | Reads the grant named by `authority` and `qualifyCollectionGrant` with the payment identity as `operation`, so repeated verification of the same operation is idempotent. `collect` maps to `authorise` (`manual`) or an `immediate` grant (`automatic`); `capture`, `void`, `cancel` and `refund` need a grant for that action. `merchant` in the Gateway scope must equal the grant's merchant |
-| `ExperienceSource.getExperience`, `qualifyInvitation` | `getPurchaseExperience` (`experienceRef.id` is `orderId:lineId`) and `qualifyReviewInvitation` |
-| Logistics `obligations.read` | `getOrder`; lines are `lineId`, outstanding quantity and unit |
+| `CollectionPort.grant` | `issueCollectionGrant` with the command's `amount` (else the order's uncollected total), `payer`, `merchant` and `operationKey` as both `operation` and idempotency key. The command's `action` is used where it is a grant action; otherwise `authorise`, marked `immediate` for the immediate-capture profile. The returned `operation` is that key, `maximum` the granted amount, `validUntil` its expiry, `revoked` its state and `routes` the answer of `collectionRoutes` |
+| `CollectionPort.read` | `getCollectionGrant`, mapped the same way |
+| `SourceAuthorityPort.verify` | `authority` names the grant. `getCollectionGrant` answers; when `payment` is present the adapter also calls `qualifyCollectionGrant` with the grant's own `operation`, amount, payer and merchant, under a key derived from grant and action, so repeated verification is idempotent. The answer has `source` the order revision and proposal digest, `money` the grant's `maximum`, `commandKey` its `operation`, and `captureMode` `automatic` for an immediate grant, otherwise `manual`. `collect` needs an `authorise` grant; `capture`, `void`, `cancel` and `refund` need a grant for that action. A merchant outside the Gateway scope is refused |
+| `ExperienceSource.getExperience` | `experienceRef.id` is `orderId:lineId`. `subjectFor` of the line's item must equal the requested subject, otherwise refused. `getPurchaseExperience` supplies kind, state and time; `evidenceRef` is its evidence identity; `validUntil` is at most 30 s after observation |
+| `ExperienceSource.qualifyInvitation` | `qualifyReviewInvitation`: `entitlementRef` is the invitation, `sourceSequence` its sequence, `subject` from `subjectFor`. A guest recipient's `deliveryTarget` comes from `guestDeliveryTarget`; without one the reply is `refused` |
+| Logistics `obligations.read` | `getOrder`; lines are `lineId`, outstanding quantity and unit. The `fact` references `{ owner: 'order', namespace: 'order' }` with the order id and revision, qualification `confirmed`; `satisfied` for an accepted order with outstanding quantity, `not-satisfied` when cancelled, rejected or expired, otherwise `unknown` |
 
 Other owners use `getOrder`, `getSubmission`, `getOrderHistory` and events directly. Basket conversion receipts (`sourceOwner: 'order'`) are built by the host from `getSubmission` or events and `Correlation.basket`. Billing, Invoice, Accounting, Marketplace, Membership and Asset take qualified facts from events plus an authorised `getOrder`; an event alone proves nothing about money, stock or entitlement. Booking and Logistics facts reach Order only through `recordPerformance` or `handleSourceEvent`.
 
@@ -735,7 +782,7 @@ No other phase transition exists. Amendments, partial cancellation, performance,
 
 ### Dependency failure
 
-A provider outage isolates the modes that need it. Reads of committed Order facts continue with `asOf` and source states. Affected mutations refuse; nothing is substituted. Without Message Queue the outbox is retained and reads remain available, with no delivery promise; mutations refuse when `maxPendingOutbox` is reached. Without Product, catalogue mode is unavailable. Without Search or Reporting, native lists, detail and counters still work.
+A provider outage isolates the modes that need it. Reads of committed Order facts continue with `asOf` and source states. Affected mutations refuse; nothing is substituted. Without Message Queue the outbox is retained and reads remain available, with no delivery promise; mutations refuse when `order.max-pending-outbox` is reached. Without Product, catalogue mode is unavailable. Without Search or Reporting, native lists, detail and counters still work.
 
 ### External-primary mode
 
@@ -812,6 +859,8 @@ Real-provider persistence, isolation, restart, restore and provider acceptance c
 A port stays as stated here; a provider or adapter meets it without new Order behaviour.
 
 ## Compatibility facets
+
+Each block below is its own module scope. Where a name repeats one above, such as `Ref`, `OrderView` or `QueryResult`, it means the facet's shape only inside that facet and is not exported under that name by `contracts`.
 
 These earlier target facets are preserved unchanged and remain valid. They are exported by `@nuxt-layers/order/adapters` and are projections of `OrderService`, so their names and field shapes apply only to their consumers. Mappings: facet `Money.decimal` is `Money.amount`; facet `Scope` is `Scope`; facet subscription scope kinds `group` and `personal-tenant` map to `Scope`, and other kinds are `refused`; `validUntil` is no later than the earliest controlling source.
 

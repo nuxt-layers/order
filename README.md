@@ -10,7 +10,7 @@ Development is AI-driven under the development protocol listed in [RESOURCES.md]
 
 Build against [CONTRACT.md](CONTRACT.md): it defines composition, settings, host ports, functions, HTTP routes, events, errors, permissions, screens, consumer adapters and the substitute to develop against before the package exists. No other source is needed.
 
-Once implemented, a Nuxt or server host will compose it once with a PostgreSQL database, trusted caller and access decisions, clock, identifiers, cryptography, configuration, Party, Pricing, legal and privacy constraints, audit and error normalisation. Product, events, scheduling, presentation and external-primary operation are optional modes. Some providers have not yet published the operations Order needs; the contract lists them.
+Once implemented, a Nuxt or server host will compose it once with a PostgreSQL database, trusted caller and access decisions, clock, identifiers, cryptography, configuration, Party, Pricing, legal and privacy constraints, audit and error normalisation. Product, governed policy, events, scheduling, presentation and external-primary operation are optional modes. Some providers have not yet published the operations Order needs; the contract lists them.
 
 ## Repository
 

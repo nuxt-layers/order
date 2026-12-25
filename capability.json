@@ -191,6 +191,15 @@
       "purpose": "Policy-required approval procedures."
     },
     {
+      "capability": "Policy",
+      "contractVersion": "1",
+      "optional": true,
+      "interfaces": [
+        "policy-evaluation"
+      ],
+      "purpose": "Governed acceptance, cancellation, return and closure rules."
+    },
+    {
       "capability": "Publisher",
       "contractVersion": null,
       "contractStatus": "unpublished",
