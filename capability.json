@@ -1,0 +1,436 @@
+{
+  "schemaVersion": "1",
+  "name": "@nuxt-layers/order",
+  "version": "1.0.0-target",
+  "classification": "domain",
+  "status": "target-contract",
+  "provides": [
+    {
+      "capability": "Order",
+      "contractVersion": "1",
+      "interfaces": [
+        "order-acceptance",
+        "order-amendment",
+        "order-cancellation",
+        "commercial-obligation",
+        "framework-agreement",
+        "order-history",
+        "order-queries",
+        "order-cases",
+        "order-collection-authority",
+        "order-review-eligibility",
+        "order-events",
+        "order-report-source",
+        "order-settings",
+        "order-work",
+        "order-health",
+        "order-portability",
+        "order-http",
+        "order-presentation",
+        "order-errors",
+        "help-resources",
+        "internationalisation-resources"
+      ]
+    }
+  ],
+  "requires": [
+    {
+      "capability": "Party",
+      "contractVersion": null,
+      "contractStatus": "unpublished",
+      "optional": false,
+      "interfaces": [
+        "party-reference",
+        "representation-evidence"
+      ],
+      "purpose": "Qualified counterparty snapshots and representation evidence."
+    },
+    {
+      "capability": "Pricing",
+      "contractVersion": "1",
+      "optional": false,
+      "interfaces": [
+        "quote",
+        "price-decision"
+      ],
+      "purpose": "Firm priced terms for every proposal and acceptance."
+    },
+    {
+      "capability": "Product",
+      "contractVersion": null,
+      "contractStatus": "unpublished",
+      "optional": true,
+      "interfaces": [
+        "item-definition",
+        "product-revision"
+      ],
+      "purpose": "Orderable item and unit revisions for catalogue orders."
+    },
+    {
+      "capability": "Authentication",
+      "contractVersion": "1",
+      "optional": false,
+      "interfaces": [
+        "authentication-assertion",
+        "reauthentication"
+      ],
+      "purpose": "Trusted caller assertion and assurance."
+    },
+    {
+      "capability": "Authorisation",
+      "contractVersion": "5",
+      "optional": false,
+      "interfaces": [
+        "access-decision"
+      ],
+      "purpose": "Scoped resource and action decisions."
+    },
+    {
+      "capability": "Configuration",
+      "contractVersion": "2",
+      "optional": false,
+      "interfaces": [
+        "effective-settings",
+        "setting-declaration",
+        "setting-change"
+      ],
+      "purpose": "Order-owned settings."
+    },
+    {
+      "capability": "Clock",
+      "contractVersion": "1",
+      "optional": false,
+      "interfaces": [
+        "current-time",
+        "temporal-validation"
+      ],
+      "purpose": "Trusted time and interval validation."
+    },
+    {
+      "capability": "UUIDGenerator",
+      "contractVersion": "1",
+      "optional": false,
+      "interfaces": [
+        "generate-uuid"
+      ],
+      "purpose": "Order-owned identifiers."
+    },
+    {
+      "capability": "Cryptographic",
+      "contractVersion": "1",
+      "optional": false,
+      "interfaces": [
+        "content-digests",
+        "authenticated-encryption"
+      ],
+      "purpose": "Digests, proofs and protection."
+    },
+    {
+      "capability": "Audit",
+      "contractVersion": "1",
+      "optional": false,
+      "interfaces": [
+        "evidence-intake"
+      ],
+      "purpose": "Accountable evidence custody."
+    },
+    {
+      "capability": "ErrorNormalisation",
+      "contractVersion": "1",
+      "optional": false,
+      "interfaces": [
+        "normalise-error"
+      ],
+      "purpose": "Safe error normalisation."
+    },
+    {
+      "capability": "LegalCompliance",
+      "contractVersion": "1",
+      "optional": false,
+      "interfaces": [
+        "qualified-constraint"
+      ],
+      "purpose": "Qualified legal and retention constraints."
+    },
+    {
+      "capability": "Privacy",
+      "contractVersion": "1",
+      "optional": false,
+      "interfaces": [
+        "disclosure-constraint",
+        "retention-coordination"
+      ],
+      "purpose": "Disclosure, rights and retention restrictions."
+    },
+    {
+      "capability": "MessageQueue",
+      "contractVersion": "1",
+      "optional": true,
+      "interfaces": [
+        "message-handoff",
+        "message-replay"
+      ],
+      "purpose": "Event delivery and replay."
+    },
+    {
+      "capability": "IntegrationsService",
+      "contractVersion": "1",
+      "optional": true,
+      "interfaces": [
+        "provider-operation"
+      ],
+      "purpose": "External-primary and partner exchange."
+    },
+    {
+      "capability": "Workflow",
+      "contractVersion": "1",
+      "optional": true,
+      "interfaces": [
+        "procedure-requirement-evidence"
+      ],
+      "purpose": "Policy-required approval procedures."
+    },
+    {
+      "capability": "Policy",
+      "contractVersion": "1",
+      "optional": true,
+      "interfaces": [
+        "policy-evaluation"
+      ],
+      "purpose": "Governed acceptance, cancellation, return and closure rules."
+    },
+    {
+      "capability": "Publisher",
+      "contractVersion": null,
+      "contractStatus": "unpublished",
+      "optional": true,
+      "interfaces": [
+        "document-revision"
+      ],
+      "purpose": "Published term documents."
+    },
+    {
+      "capability": "Scheduler",
+      "contractVersion": "1",
+      "optional": true,
+      "interfaces": [
+        "schedule-registration"
+      ],
+      "purpose": "Unattended due work."
+    },
+    {
+      "capability": "Logging",
+      "contractVersion": "1",
+      "optional": true,
+      "interfaces": [
+        "diagnostic-intake"
+      ],
+      "purpose": "Safe diagnostics."
+    },
+    {
+      "capability": "Notifications",
+      "contractVersion": "1",
+      "optional": true,
+      "interfaces": [
+        "notice-intake"
+      ],
+      "purpose": "Notice delivery requests."
+    },
+    {
+      "capability": "Export",
+      "contractVersion": "1",
+      "optional": true,
+      "interfaces": [
+        "generate-file"
+      ],
+      "purpose": "Formatted export files."
+    },
+    {
+      "capability": "UI",
+      "contractVersion": "1",
+      "optional": true,
+      "interfaces": [
+        "interaction-primitives"
+      ],
+      "purpose": "Optional presentation primitives."
+    },
+    {
+      "capability": "SemanticPresentationTheme",
+      "contractVersion": "1",
+      "optional": true,
+      "interfaces": [
+        "effective-theme"
+      ],
+      "purpose": "Optional presentation theme."
+    },
+    {
+      "capability": "Help",
+      "contractVersion": "1",
+      "optional": true,
+      "interfaces": [
+        "help-resource-contribution"
+      ],
+      "purpose": "Help discovery."
+    },
+    {
+      "capability": "Localisation",
+      "contractVersion": "1",
+      "optional": true,
+      "interfaces": [
+        "translation-request"
+      ],
+      "purpose": "Translated content."
+    },
+    {
+      "capability": "Observability",
+      "contractVersion": "1",
+      "optional": true,
+      "interfaces": [
+        "signal-intake"
+      ],
+      "purpose": "Shared operational signals."
+    },
+    {
+      "capability": "Search",
+      "contractVersion": "1",
+      "optional": true,
+      "interfaces": [
+        "source-registration"
+      ],
+      "purpose": "Derived discovery."
+    },
+    {
+      "capability": "Reporting",
+      "contractVersion": "1",
+      "optional": true,
+      "interfaces": [
+        "report-source"
+      ],
+      "purpose": "Derived reporting."
+    },
+    {
+      "capability": "Caching",
+      "contractVersion": "1",
+      "optional": true,
+      "interfaces": [
+        "cache-read",
+        "cache-write",
+        "cache-invalidation"
+      ],
+      "purpose": "Eligible derived reads."
+    }
+  ],
+  "publicExports": [
+    ".",
+    "./contracts",
+    "./adapters",
+    "./migrations",
+    "./testing",
+    "./nuxt",
+    "./presentation",
+    "./capability"
+  ],
+  "ports": [
+    {
+      "port": "installationId",
+      "optional": false
+    },
+    {
+      "port": "database",
+      "optional": false
+    },
+    {
+      "port": "iam",
+      "optional": false
+    },
+    {
+      "port": "clock",
+      "optional": false
+    },
+    {
+      "port": "uuid",
+      "optional": false
+    },
+    {
+      "port": "cryptography",
+      "optional": false
+    },
+    {
+      "port": "configuration",
+      "optional": false
+    },
+    {
+      "port": "party",
+      "optional": false
+    },
+    {
+      "port": "pricing",
+      "optional": false
+    },
+    {
+      "port": "constraints",
+      "optional": false
+    },
+    {
+      "port": "audit",
+      "optional": false
+    },
+    {
+      "port": "errors",
+      "optional": false
+    },
+    {
+      "port": "product",
+      "optional": true
+    },
+    {
+      "port": "policy",
+      "optional": true
+    },
+    {
+      "port": "procedures",
+      "optional": true
+    },
+    {
+      "port": "documents",
+      "optional": true
+    },
+    {
+      "port": "reservations",
+      "optional": true
+    },
+    {
+      "port": "externalPrimary",
+      "optional": true
+    },
+    {
+      "port": "scheduler",
+      "optional": true
+    },
+    {
+      "port": "diagnostics",
+      "optional": true
+    },
+    {
+      "port": "signals",
+      "optional": true
+    },
+    {
+      "port": "notices",
+      "optional": true
+    },
+    {
+      "port": "exports",
+      "optional": true
+    },
+    {
+      "port": "cache",
+      "optional": true
+    }
+  ],
+  "integration": {
+    "composition": "composeOrder",
+    "migration": "migrateOrder",
+    "substitute": "createOrderSubstitute"
+  }
+}
